@@ -13,7 +13,7 @@ services:
     autoDeployTrigger: commit  # cada push na branch main faz redeploy automático
     # --include=dev garante devDependencies (typescript, tailwind, drizzle-kit) no build,
     # mesmo com NODE_ENV=production definido nas envVars
-    buildCommand: npm ci --include=dev && npm run build
+    buildCommand: npm install && npm ci --include=dev && npm run build
     # Migrações do Drizzle rodam antes de subir o servidor (idempotente); o seed de
     # usuários demo roda no start do servidor via instrumentation.ts
     startCommand: npx drizzle-kit migrate && npm start
