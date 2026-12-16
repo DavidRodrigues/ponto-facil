@@ -38,14 +38,14 @@ services:
         sync: false             # defina no dashboard
       - key: DATABASE_URL
         fromDatabase:
-          name: pontofacil-db
+          name: pontofacil
           property: connectionString  # URL interna (rede privada) do Postgres
 
 databases:
-  - name: pontofacil-db
+  - name: pontofacil
     plan: free                 # demo: free expira (~30 dias) e não tem backup; produção: basic-256mb+
     region: oregon             # mantenha o MESMO region do web service (rede privada)
-    databaseName: app_db
-    user: postgres
+    databaseName: pontofacil
+    user: pontofacil_user
     postgresMajorVersion: "18"
     ipAllowList: []            # vazio = apenas conexões da rede interna do Render
