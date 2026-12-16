@@ -15,7 +15,7 @@ export default function Nav({ role }: { role: string }) {
     role === "admin"
       ? [
           ...LINKS,
-          { href: "/admin", label: "Admin", icon: "🛠️" },
+          { href: "/admin", label: "Batidas de Ponto", icon: "⏱️" },
           { href: "/admin/users", label: "Usuários", icon: "👥" },
         ]
       : LINKS;

@@ -8,7 +8,6 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import AdminSectionNav from "@/components/AdminSectionNav";
 import { api } from "@/lib/client";
 import type { UserDTO } from "@/lib/dto";
 import { fmtDateTime } from "@/lib/format";
@@ -249,8 +248,6 @@ export default function AdminUsersClient({
           </button>
         </div>
       </header>
-
-      <AdminSectionNav active="users" />
 
       {notice && (
         <div

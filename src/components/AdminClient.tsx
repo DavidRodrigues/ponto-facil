@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import AdminSectionNav from "@/components/AdminSectionNav";
 import { api } from "@/lib/client";
 import type { PunchDTO, UserDTO } from "@/lib/dto";
 import { fmtDateTime, fmtDayLabel, fmtDuration, fmtTime } from "@/lib/format";
@@ -49,7 +48,6 @@ export default function AdminClient({
         </Link>
       </header>
 
-      <AdminSectionNav active="punches" />
       <PunchesManager users={initialUsers} tz={tz} />
     </div>
   );
