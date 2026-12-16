@@ -20,7 +20,6 @@ export default async function AdminPage() {
   return (
     <AppShell user={user}>
       <AdminClient
-        adminId={user.id}
         initialUsers={allUsers.map((u) => toUserDTO(u))}
         tz={APP_TZ}
       />

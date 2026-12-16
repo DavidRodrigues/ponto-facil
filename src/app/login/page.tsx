@@ -26,8 +26,7 @@ export default async function LoginPage() {
           <LoginForm />
         </div>
         <p className="mt-4 text-center text-xs text-indigo-100/80">
-          Acesso demo — admin: admin@pontofacil.app / admin123 · funcionário:
-          maria@pontofacil.app / 123456
+          Acesso restrito a usuários cadastrados pelo administrador.
         </p>
       </div>
     </main>

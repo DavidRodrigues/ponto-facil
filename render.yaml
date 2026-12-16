@@ -13,7 +13,7 @@ services:
     autoDeployTrigger: commit  # cada push na branch main faz redeploy automático
     # --include=dev garante devDependencies (typescript, tailwind, drizzle-kit) no build,
     # mesmo com NODE_ENV=production definido nas envVars
-    buildCommand: npm install && npm ci --include=dev && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     # Migrações do Drizzle rodam antes de subir o servidor (idempotente); o seed de
     # usuários demo roda no start do servidor via instrumentation.ts
     startCommand: npx drizzle-kit migrate && npm start
@@ -38,14 +38,14 @@ services:
         sync: false             # defina no dashboard
       - key: DATABASE_URL
         fromDatabase:
-          name: pontofacil
+          name: pontofacil-db
           property: connectionString  # URL interna (rede privada) do Postgres
 
 databases:
-  - name: pontofacil
+  - name: pontofacil-db
     plan: free                 # demo: free expira (~30 dias) e não tem backup; produção: basic-256mb+
     region: oregon             # mantenha o MESMO region do web service (rede privada)
-    databaseName: pontofacil
-    user: pontofacil_user
+    databaseName: app_db
+    user: postgres
     postgresMajorVersion: "18"
     ipAllowList: []            # vazio = apenas conexões da rede interna do Render
