@@ -1,11 +1,9 @@
 import { redirect } from "next/navigation";
-import { asc } from "drizzle-orm";
+import AdminUsersClient from "@/components/AdminUsersClient";
 import AppShell from "@/components/AppShell";
-import UsersManager from "@/components/UsersManager";
-import { db } from "@/db";
-import { users } from "@/db/schema";
+import { listAdminUsers } from "@/lib/admin-users";
 import { getCurrentUser } from "@/lib/auth";
-import { toUserDTO } from "@/lib/dto";
+import { APP_TZ } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -14,14 +12,11 @@ export default async function AdminUsersPage() {
   if (!user || !user.active) redirect("/login");
   if (user.role !== "admin") redirect("/");
 
-  const allUsers = await db.select().from(users).orderBy(asc(users.name));
+  const users = await listAdminUsers();
 
   return (
     <AppShell user={user}>
-      <UsersManager
-        adminId={user.id}
-        initialUsers={allUsers.map((u) => toUserDTO(u))}
-      />
+      <AdminUsersClient adminId={user.id} initialUsers={users} tz={APP_TZ} />
     </AppShell>
   );
 }

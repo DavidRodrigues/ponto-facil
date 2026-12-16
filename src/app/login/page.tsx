@@ -26,7 +26,7 @@ export default async function LoginPage() {
           <LoginForm />
         </div>
         <p className="mt-4 text-center text-xs text-indigo-100/80">
-          Acesso restrito a usuários cadastrados pelo administrador.
+          Acesso restrito a usuários cadastrados pela administração.
         </p>
       </div>
     </main>

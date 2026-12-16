@@ -23,7 +23,7 @@ Contas demo criadas automaticamente na primeira subida (se o banco estiver vazio
 
 ```
 src/
-  app/            páginas (/, /login, /history, /reports, /admin) e rotas de API
+  app/            páginas (/, /login, /history, /reports, /admin, /admin/users) e APIs
   components/     componentes de UI (client)
   db/             schema Drizzle (users, sessions, punches), conexão e seed
   lib/            auth (scrypt + sessão), regras de batida, fuso horário, DTOs

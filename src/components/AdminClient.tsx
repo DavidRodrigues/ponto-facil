@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import AdminSectionNav from "@/components/AdminSectionNav";
 import { api } from "@/lib/client";
 import type { PunchDTO, UserDTO } from "@/lib/dto";
-import { fmtDateTime, fmtDuration, fmtTime } from "@/lib/format";
+import { fmtDateTime, fmtDayLabel, fmtDuration, fmtTime } from "@/lib/format";
 import {
   PUNCH_ICONS,
   PUNCH_LABELS,
@@ -27,6 +29,33 @@ export default function AdminClient({
   initialUsers: UserDTO[];
   tz: string;
 }) {
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-indigo-600">
+            Administração
+          </p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            Batidas de ponto
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
+            Consulte os registros da equipe e corrija horários quando necessário,
+            sempre com o motivo da alteração.
+          </p>
+        </div>
+        <Link href="/admin/users" className="btn btn-primary w-full sm:w-auto">
+          <span aria-hidden="true">👥</span> Gerenciar usuários
+        </Link>
+      </header>
+
+      <AdminSectionNav active="punches" />
+      <PunchesManager users={initialUsers} tz={tz} />
+    </div>
+  );
+}
+
+function PunchesManager({ users, tz }: { users: UserDTO[]; tz: string }) {
   const thisMonth = monthStrOf(new Date(), tz);
   const [from, setFrom] = useState(`${thisMonth}-01`);
   const [to, setTo] = useState(dateStrOf(new Date(), tz));
@@ -47,8 +76,10 @@ export default function AdminClient({
         `/api/punches?${params.toString()}`,
       );
       setPunches(data.punches);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro ao carregar batidas.");
+    } catch (caught) {
+      setError(
+        caught instanceof Error ? caught.message : "Erro ao carregar batidas.",
+      );
       setPunches(null);
     } finally {
       setLoading(false);
@@ -61,26 +92,26 @@ export default function AdminClient({
 
   useEffect(() => {
     if (!msg) return;
-    const t = setTimeout(() => setMsg(null), 5000);
-    return () => clearTimeout(t);
+    const timeout = window.setTimeout(() => setMsg(null), 5000);
+    return () => window.clearTimeout(timeout);
   }, [msg]);
 
-  async function removePunch(p: PunchDTO) {
+  async function removePunch(punch: PunchDTO) {
     const reason = window.prompt(
-      `Excluir a batida "${PUNCH_LABELS[p.type]}" de ${fmtDateTime(p.at, tz)}?\nInforme o motivo (obrigatório):`,
+      `Excluir a batida "${PUNCH_LABELS[punch.type]}" de ${fmtDateTime(punch.at, tz)}?\nInforme o motivo (obrigatório):`,
     );
-    if (!reason || !reason.trim()) return;
+    if (!reason?.trim()) return;
     try {
       await api(
-        `/api/punches/${p.id}?reason=${encodeURIComponent(reason.trim())}`,
+        `/api/punches/${punch.id}?reason=${encodeURIComponent(reason.trim())}`,
         { method: "DELETE" },
       );
       setMsg({ kind: "ok", text: "Batida excluída com sucesso." });
       await load();
-    } catch (e) {
+    } catch (caught) {
       setMsg({
         kind: "err",
-        text: e instanceof Error ? e.message : "Erro ao excluir.",
+        text: caught instanceof Error ? caught.message : "Erro ao excluir.",
       });
     }
   }
@@ -96,49 +127,45 @@ export default function AdminClient({
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-          Gestão de batidas
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Edite ou exclua batidas de ponto — sempre com motivo obrigatório e
-          registro do horário original. Acesso restrito a administradores.
-        </p>
-      </div>
-
       <section className="card flex flex-wrap items-end gap-4 p-4">
         <div>
-          <label className="label" htmlFor="from">De</label>
+          <label className="label" htmlFor="from">
+            De
+          </label>
           <input
             id="from"
             type="date"
             className="input"
             value={from}
-            onChange={(e) => e.target.value && setFrom(e.target.value)}
+            onChange={(event) => event.target.value && setFrom(event.target.value)}
           />
         </div>
         <div>
-          <label className="label" htmlFor="to">Até</label>
+          <label className="label" htmlFor="to">
+            Até
+          </label>
           <input
             id="to"
             type="date"
             className="input"
             value={to}
-            onChange={(e) => e.target.value && setTo(e.target.value)}
+            onChange={(event) => event.target.value && setTo(event.target.value)}
           />
         </div>
         <div className="min-w-52 flex-1 sm:flex-none">
-          <label className="label" htmlFor="puser">Funcionário</label>
+          <label className="label" htmlFor="puser">
+            Funcionário
+          </label>
           <select
             id="puser"
             className="input"
             value={userId}
-            onChange={(e) => setUserId(e.target.value)}
+            onChange={(event) => setUserId(event.target.value)}
           >
             <option value="">Todos</option>
-            {initialUsers.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name} ({u.email})
+            {users.map((user) => (
+              <option key={user.id} value={user.id}>
+                {user.name} ({user.email})
               </option>
             ))}
           </select>
@@ -165,7 +192,13 @@ export default function AdminClient({
         </p>
       )}
 
-      {!loading && punches && punches.length === 0 && (
+      {loading && punches === null && (
+        <div className="card p-8 text-center text-sm text-slate-500">
+          Carregando batidas…
+        </div>
+      )}
+
+      {!loading && punches?.length === 0 && (
         <div className="card p-8 text-center text-sm text-slate-500">
           Nenhuma batida no período selecionado.
         </div>
@@ -175,65 +208,65 @@ export default function AdminClient({
         {dayKeys.map((date) => {
           const summary = byDay.get(date);
           const rows = (punches ?? []).filter(
-            (p) => dateStrOf(new Date(p.at), tz) === date,
+            (punch) => dateStrOf(new Date(punch.at), tz) === date,
           );
           return (
             <section key={date} className="card overflow-hidden">
               <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-3">
                 <h2 className="text-sm font-bold capitalize text-slate-800">
-                  {new Intl.DateTimeFormat("pt-BR", {
-                    timeZone: tz,
-                    weekday: "long",
-                    day: "2-digit",
-                    month: "long",
-                    year: "numeric",
-                  }).format(new Date(`${date}T12:00:00Z`))}
+                  {fmtDayLabel(date, tz)}
                 </h2>
                 {summary && (
                   <p className="text-xs font-semibold text-slate-500">
                     Trabalhado:{" "}
                     <b className="text-slate-800">{fmtDuration(summary.workedMs)}</b>{" "}
-                    · Pausa: <b className="text-slate-800">{fmtDuration(summary.breakMs)}</b>
+                    · Pausa:{" "}
+                    <b className="text-slate-800">{fmtDuration(summary.breakMs)}</b>
                   </p>
                 )}
               </header>
               <ul className="divide-y divide-slate-100">
-                {rows.map((p) => (
-                  <li key={p.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
+                {rows.map((punch) => (
+                  <li
+                    key={punch.id}
+                    className="flex flex-wrap items-center gap-2 px-4 py-2.5"
+                  >
                     <span className="font-mono text-sm font-bold text-slate-900">
-                      {fmtTime(p.at, tz)}
+                      {fmtTime(punch.at, tz)}
                     </span>
-                    <span className={`badge ${TYPE_BADGE[p.type]}`}>
-                      {PUNCH_ICONS[p.type]} {PUNCH_LABELS[p.type]}
+                    <span className={`badge ${TYPE_BADGE[punch.type]}`}>
+                      {PUNCH_ICONS[punch.type]} {PUNCH_LABELS[punch.type]}
                     </span>
                     <span className="text-xs font-semibold text-slate-500">
-                      {p.user?.name ?? ""}
+                      {punch.user?.name ?? ""}
                     </span>
-                    {p.edited && (
+                    {punch.edited && (
                       <span
                         className="badge bg-violet-100 text-violet-700"
-                        title={`Editado. Motivo: ${p.editReason ?? "—"}${
-                          p.originalAt
-                            ? ` · Original: ${fmtTime(p.originalAt, tz)}`
+                        title={`Editado. Motivo: ${punch.editReason ?? "—"}${
+                          punch.originalAt
+                            ? ` · Original: ${fmtTime(punch.originalAt, tz)}`
                             : ""
                         }`}
                       >
                         editado
                       </span>
                     )}
-                    {p.note && (
-                      <span className="text-xs italic text-slate-400">{p.note}</span>
+                    {punch.note && (
+                      <span className="text-xs italic text-slate-400">
+                        {punch.note}
+                      </span>
                     )}
                     <span className="ml-auto flex gap-1">
                       <button
                         className="btn btn-ghost px-2.5 py-1.5 text-xs"
-                        onClick={() => setEditing(p)}
+                        onClick={() => setEditing(punch)}
                       >
                         Editar
                       </button>
                       <button
                         className="btn btn-ghost px-2.5 py-1.5 text-xs text-rose-600 hover:bg-rose-50"
-                        onClick={() => removePunch(p)}
+                        onClick={() => removePunch(punch)}
                       >
                         Excluir
                       </button>
@@ -288,7 +321,7 @@ function EditPunchModal({
     }
     setSaving(true);
     try {
-      let atIso: string | undefined;
+      let atIso: string;
       try {
         atIso = parseLocalInput(at, tz).toISOString();
       } catch {
@@ -304,8 +337,8 @@ function EditPunchModal({
         }),
       });
       await onSaved();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro ao salvar.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Erro ao salvar.");
       setSaving(false);
     }
   }
@@ -315,56 +348,64 @@ function EditPunchModal({
       className="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-4"
       onClick={onClose}
     >
-      <div className="card w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+      <div className="card w-full max-w-md p-6" onClick={(event) => event.stopPropagation()}>
         <h2 className="text-lg font-extrabold text-slate-900">Editar batida</h2>
         <p className="mt-1 text-sm text-slate-500">
           {punch.user?.name} · originalmente às {fmtDateTime(punch.at, tz)}
         </p>
         <div className="mt-4 space-y-4">
           <div>
-            <label className="label" htmlFor="etype">Tipo</label>
+            <label className="label" htmlFor="etype">
+              Tipo
+            </label>
             <select
               id="etype"
               className="input"
               value={type}
-              onChange={(e) => setType(e.target.value as PunchType)}
+              onChange={(event) => setType(event.target.value as PunchType)}
             >
-              {PUNCH_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {PUNCH_ICONS[t]} {PUNCH_LABELS[t]}
+              {PUNCH_TYPES.map((punchType) => (
+                <option key={punchType} value={punchType}>
+                  {PUNCH_ICONS[punchType]} {PUNCH_LABELS[punchType]}
                 </option>
               ))}
             </select>
           </div>
           <div>
-            <label className="label" htmlFor="eat">Horário</label>
+            <label className="label" htmlFor="eat">
+              Horário
+            </label>
             <input
               id="eat"
               type="datetime-local"
               className="input"
               value={at}
-              onChange={(e) => setAt(e.target.value)}
+              onChange={(event) => setAt(event.target.value)}
             />
           </div>
           <div>
-            <label className="label" htmlFor="enote">Observação</label>
+            <label className="label" htmlFor="enote">
+              Observação
+            </label>
             <input
               id="enote"
               className="input"
               value={note}
               maxLength={280}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(event) => setNote(event.target.value)}
             />
           </div>
           <div>
-            <label className="label" htmlFor="ereason">Motivo da alteração *</label>
+            <label className="label" htmlFor="ereason">
+              Motivo da alteração *
+            </label>
             <input
               id="ereason"
               className="input"
               placeholder="Ex.: esqueci de bater a saída"
               value={reason}
               maxLength={280}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(event) => setReason(event.target.value)}
             />
           </div>
           {error && (

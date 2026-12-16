@@ -12,6 +12,7 @@ export interface UserDTO extends UserLite {
   active: boolean;
   createdAt: string;
   punchesCount?: number;
+  lastPunchAt?: string | null;
 }
 
 export function toUserDTO(u: User, punchesCount?: number): UserDTO {
