@@ -1,4 +1,4 @@
-import { count } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { punches, users, type NewPunch } from "@/db/schema";
 import { hashPassword } from "@/lib/password";
@@ -21,21 +21,28 @@ export async function seedIfEmpty(): Promise<void> {
   const demoEmail = (process.env.DEMO_EMAIL || "maria@pontofacil.app").toLowerCase();
   const demoPassword = process.env.DEMO_PASSWORD || "123456";
 
-  await db.insert(users).values({
-    name: "Administrador",
-    email: adminEmail,
-    passwordHash: hashPassword(adminPassword),
-    role: "admin",
-  });
-  const [demo] = await db
+  // idempotente: se outra instância já criou as contas, não duplica
+  await db
     .insert(users)
-    .values({
-      name: "Maria Silva",
-      email: demoEmail,
-      passwordHash: hashPassword(demoPassword),
-      role: "employee",
-    })
-    .returning();
+    .values([
+      {
+        name: "Administrador",
+        email: adminEmail,
+        passwordHash: hashPassword(adminPassword),
+        role: "admin",
+      },
+      {
+        name: "Maria Silva",
+        email: demoEmail,
+        passwordHash: hashPassword(demoPassword),
+        role: "employee",
+      },
+    ])
+    .onConflictDoNothing();
+  const demo = await db.query.users.findFirst({
+    where: eq(users.email, demoEmail),
+  });
+  if (!demo) return;
 
   // Batidas de exemplo para a conta demo: últimos 10 dias úteis.
   const now = new Date();

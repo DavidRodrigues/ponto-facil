@@ -1,0 +1,51 @@
+# Blueprint do Render (https://render.com/docs/blueprint-spec)
+# Deploy: no dashboard, "New +" -> "Blueprint" -> selecione este repositório -> Apply.
+# As variáveis marcadas com sync: false devem ser preenchidas no dashboard na primeira criação.
+# Veja DEPLOY.md para o plano de implantação completo.
+
+services:
+  - type: web
+    name: pontofacil
+    runtime: node
+    plan: free                 # demo: free dorme após 15 min ocioso; produção: 0.5c-512mb ou maior
+    region: oregon
+    branch: main
+    autoDeployTrigger: commit  # cada push na branch main faz redeploy automático
+    # --include=dev garante devDependencies (typescript, tailwind, drizzle-kit) no build,
+    # mesmo com NODE_ENV=production definido nas envVars
+    buildCommand: npm ci --include=dev && npm run build
+    # Migrações do Drizzle rodam antes de subir o servidor (idempotente); o seed de
+    # usuários demo roda no start do servidor via instrumentation.ts
+    startCommand: npx drizzle-kit migrate && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_TZ
+        value: America/Sao_Paulo
+      # NEXT_PUBLIC_* é embutido no bundle no BUILD — precisa estar aqui antes do build
+      - key: NEXT_PUBLIC_APP_TZ
+        value: America/Sao_Paulo
+      - key: SESSION_SECRET
+        generateValue: true     # Render gera um segredo aleatório de 256 bits
+      - key: ADMIN_EMAIL
+        value: admin@pontofacil.app
+      - key: ADMIN_PASSWORD
+        sync: false             # defina no dashboard (senha forte do administrador)
+      - key: DEMO_EMAIL
+        value: maria@pontofacil.app
+      - key: DEMO_PASSWORD
+        sync: false             # defina no dashboard
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pontofacil-db
+          property: connectionString  # URL interna (rede privada) do Postgres
+
+databases:
+  - name: pontofacil-db
+    plan: free                 # demo: free expira (~30 dias) e não tem backup; produção: basic-256mb+
+    region: oregon             # mantenha o MESMO region do web service (rede privada)
+    databaseName: app_db
+    user: postgres
+    postgresMajorVersion: "18"
+    ipAllowList: []            # vazio = apenas conexões da rede interna do Render
